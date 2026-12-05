@@ -1,99 +1,106 @@
-﻿using NullServers.Additional;
 using System.Text;
+using NullServers.Additional;
 
-namespace NullServers.Server
+namespace NullServers.Server;
+
+internal sealed class GlobalBlacklist : IDisposable
 {
-    internal sealed class GlobalBlacklist : IDisposable
+    internal const string BannedMessage = "You have been banned from NullFrame Collective servers.";
+    internal const string UnavailableMessage = "The NullFrame blacklist could not be checked. Please try again in a moment.";
+    private readonly Func<CancellationToken, Task<string>> _download;
+    private readonly CancellationTokenSource _cancellation = new();
+    private Task<HashSet<string>> _pending;
+    private HashSet<string> _accounts;
+    private DateTimeOffset _nextRefresh;
+
+    internal bool Ready => _accounts != null;
+    internal bool Updating => _pending != null;
+    internal string Error { get; private set; }
+
+    internal GlobalBlacklist(Func<CancellationToken, Task<string>> download = null)
     {
-        internal const string BannedMessage = "You have been banned from NullFrame Collective servers.";
-        internal const string UnavailableMessage = "The NullFrame blacklist could not be checked. Please try again in a moment.";
-        private readonly Func<CancellationToken, Task<string>> _download;
-        private readonly CancellationTokenSource _cancellation = new();
-        private Task<HashSet<string>> _pending;
-        private HashSet<string> _accounts;
-        private DateTimeOffset _nextRefresh;
+        _download = download ?? (cancellation => CommunityText.Download(CommunityText.BlacklistUrl, cancellation));
+    }
 
-        internal bool Ready => _accounts != null;
-        internal bool Updating => _pending != null;
-        internal string Error { get; private set; }
-
-        internal GlobalBlacklist(Func<CancellationToken, Task<string>> download = null)
+    internal static HashSet<string> Parse(string text)
+    {
+        if (text == null || Encoding.UTF8.GetByteCount(text) > 262144)
         {
-            _download = download ?? (cancellation => CommunityText.Download(CommunityText.BlacklistUrl, cancellation));
+            throw new FormatException("Invalid community blacklist size.");
         }
 
-        internal static HashSet<string> Parse(string text)
+        HashSet<string> accounts = new(StringComparer.OrdinalIgnoreCase);
+        foreach (string line in CommunityDocument.Normalize(text).Split('\n'))
         {
-            if (text == null || Encoding.UTF8.GetByteCount(text) > 262144)
+            string account = line.Trim();
+            if (account.Length == 0 || account.StartsWith('#') || account.StartsWith("//", StringComparison.Ordinal))
             {
-                throw new FormatException("Invalid community blacklist size.");
+                continue;
             }
 
-            HashSet<string> accounts = new(StringComparer.OrdinalIgnoreCase);
-            foreach (string line in CommunityDocument.Normalize(text).Split('\n'))
+            if (account.Length > 256
+                || account.Any(char.IsControl)
+                || account[0] is '<' or '{'
+                || account.StartsWith("[\"", StringComparison.Ordinal))
             {
-                string account = line.Trim();
-                if (account.Length == 0 || account.StartsWith('#') || account.StartsWith("//", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                if (account.Length > 256 || account.Any(char.IsControl) || account[0] is '<' or '{' || account.StartsWith("[\"", StringComparison.Ordinal))
-                {
-                    throw new FormatException("The community blacklist must contain one account per line.");
-                }
-
-                accounts.Add(account);
-                if (accounts.Count > 10000)
-                {
-                    throw new FormatException("The community blacklist contains too many accounts.");
-                }
+                throw new FormatException("The community blacklist must contain one account per line.");
             }
 
-            return accounts;
-        }
-
-        internal bool Contains(string account) => !string.IsNullOrWhiteSpace(account) && _accounts?.Contains(account.Trim()) == true;
-
-        internal void Refresh()
-        {
-            if (_pending == null && !_cancellation.IsCancellationRequested)
+            accounts.Add(account);
+            if (accounts.Count > 10000)
             {
-                _pending = Fetch();
+                throw new FormatException("The community blacklist contains too many accounts.");
             }
         }
 
-        private async Task<HashSet<string>> Fetch() => Parse(await _download(_cancellation.Token).ConfigureAwait(false));
+        return accounts;
+    }
 
-        internal void Update()
+    internal bool Contains(string account) => !string.IsNullOrWhiteSpace(account)
+        && _accounts?.Contains(account.Trim()) == true;
+
+    internal void Refresh()
+    {
+        if (_pending == null && !_cancellation.IsCancellationRequested)
         {
-            if (_pending?.IsCompleted == true)
-            {
-                try
-                {
-                    _accounts = _pending.GetAwaiter().GetResult();
-                    Error = null;
-                    _nextRefresh = DateTimeOffset.UtcNow.AddMinutes(5);
-                }
-                catch (Exception exception) when (exception is HttpRequestException or IOException or OperationCanceledException or FormatException or DecoderFallbackException)
-                {
-                    Error = exception.Message;
-                    _nextRefresh = DateTimeOffset.UtcNow.AddSeconds(30);
-                }
+            _pending = Fetch();
+        }
+    }
 
-                _pending = null;
+    private async Task<HashSet<string>> Fetch() => Parse(await _download(_cancellation.Token).ConfigureAwait(false));
+
+    internal void Update()
+    {
+        if (_pending?.IsCompleted == true)
+        {
+            try
+            {
+                _accounts = _pending.GetAwaiter().GetResult();
+                Error = null;
+                _nextRefresh = DateTimeOffset.UtcNow.AddMinutes(5);
+            }
+            catch (Exception exception) when (exception is HttpRequestException
+                or IOException
+                or OperationCanceledException
+                or FormatException
+                or DecoderFallbackException)
+            {
+                Error = exception.Message;
+                _nextRefresh = DateTimeOffset.UtcNow.AddSeconds(30);
             }
 
-            if (_pending == null && DateTimeOffset.UtcNow >= _nextRefresh)
-            {
-                Refresh();
-            }
+            _pending = null;
         }
 
-        public void Dispose()
+        if (_pending == null && DateTimeOffset.UtcNow >= _nextRefresh)
         {
-            _cancellation.Cancel();
-            _cancellation.Dispose();
+            Refresh();
         }
+    }
+
+    public void Dispose()
+    {
+        _cancellation.Cancel();
+        _cancellation.Dispose();
     }
 }

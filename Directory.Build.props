@@ -1,5 +1,7 @@
 <Project>
 	<PropertyGroup>
-		<GamePath>D:\Slendytubbies 3 Multiplayer (x64)</GamePath>
+		<GamePath>D:\ST3 2.65</GamePath>
+		<!-- The NullRelay client is compiled into NullServers straight from the NullRelay sources. -->
+		<NullRelayPath Condition="'$(NullRelayPath)' == ''">$(MSBuildThisFileDirectory)..\NullRelay</NullRelayPath>
 	</PropertyGroup>
 </Project>

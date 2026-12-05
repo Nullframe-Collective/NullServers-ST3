@@ -1,42 +1,44 @@
 using Il2Cpp;
 using UnityEngine;
 
-namespace NullServers.Room
+namespace NullServers.Room;
+
+public sealed class SurvivalRound
 {
-    public sealed class SurvivalRound
+    public float StartedAt;
+    public float NextSurvivorCheck;
+    public bool HadSurvivors;
+    public bool RoundEndSkipped;
+}
+
+public static class SurvivalGuard
+{
+    private const float MaxWaitForSurvivors = 120f;
+    private static readonly Dictionary<IntPtr, SurvivalRound> Rounds = new();
+
+    public static void Reset()
     {
-        public float StartedAt;
-        public float NextSurvivorCheck;
-        public bool HadSurvivors;
-        public bool RoundEndSkipped;
+        Rounds.Clear();
     }
 
-    public static class SurvivalGuard
+    public static SurvivalRound GetRound(SurvivalMechanics survival)
     {
-        private const float MaxWaitForSurvivors = 120f;
-        private static readonly Dictionary<IntPtr, SurvivalRound> Rounds = new();
-
-        public static void Reset()
+        if (!Rounds.TryGetValue(survival.Pointer, out SurvivalRound round))
         {
-            Rounds.Clear();
+            round = new SurvivalRound { StartedAt = Time.unscaledTime };
+            Rounds[survival.Pointer] = round;
         }
 
-        public static SurvivalRound GetRound(SurvivalMechanics survival)
-        {
-            if (!Rounds.TryGetValue(survival.Pointer, out SurvivalRound round))
-            {
-                round = new SurvivalRound { StartedAt = Time.unscaledTime };
-                Rounds[survival.Pointer] = round;
-            }
+        return round;
+    }
 
-            return round;
+    public static bool CanEndRound(SurvivalMechanics survival)
+    {
+        if (!Rounds.TryGetValue(survival.Pointer, out SurvivalRound round))
+        {
+            return true;
         }
 
-        public static bool CanEndRound(SurvivalMechanics survival)
-        {
-            if (!Rounds.TryGetValue(survival.Pointer, out SurvivalRound round)) return true;
-
-            return round.HadSurvivors || Time.unscaledTime - round.StartedAt > MaxWaitForSurvivors;
-        }
+        return round.HadSurvivors || Time.unscaledTime - round.StartedAt > MaxWaitForSurvivors;
     }
 }

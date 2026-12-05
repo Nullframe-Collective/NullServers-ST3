@@ -1,59 +1,75 @@
 using Il2Cpp;
 using UnityEngine;
 
-namespace NullServers.Voice
+namespace NullServers.Voice;
+
+internal sealed class VoiceIndicators
 {
-    internal sealed class VoiceIndicators
+    private readonly Dictionary<int, PlayerNetworkController> _players = new();
+    private float _nextScan;
+
+    internal void Update()
     {
-        private readonly Dictionary<int, PlayerNetworkController> _players = new();
-        private float _nextScan;
-
-        internal void Update()
+        foreach (int id in VoiceApi.Speaking.Keys.ToArray())
         {
-            foreach (int id in VoiceApi.Speaking.Keys.ToArray())
+            if (VoiceApi.Speaking[id] < Time.unscaledTime)
             {
-                if (VoiceApi.Speaking[id] < Time.unscaledTime)
-                {
-                    VoiceApi.Speaking.Remove(id);
-                }
-            }
-
-            if (!VoiceApi.Active || Time.unscaledTime < _nextScan) return;
-
-            _nextScan = Time.unscaledTime + 0.5f;
-            _players.Clear();
-
-            foreach (PlayerNetworkController player in UnityEngine.Object.FindObjectsOfType<PlayerNetworkController>())
-            {
-                if (player.IsSpawned)
-                {
-                    _players[player.OwnerId] = player;
-                }
+                VoiceApi.Speaking.Remove(id);
             }
         }
 
-        internal void Draw()
+        if (!VoiceApi.Active || Time.unscaledTime < _nextScan)
         {
-            if (!VoiceApi.Active || Event.current.type != EventType.Repaint) return;
+            return;
+        }
 
-            Camera camera = Camera.main;
-            if (!camera) return;
+        _nextScan = Time.unscaledTime + 0.5f;
+        _players.Clear();
 
-            Color previous = GUI.color;
-            GUI.color = new Color(0.35f, 1f, 0.55f);
-
-            foreach (int id in VoiceApi.Speaking.Keys)
+        foreach (PlayerNetworkController player in UnityEngine.Object.FindObjectsOfType<PlayerNetworkController>())
+        {
+            if (player.IsSpawned)
             {
-                if (id == VoiceApi.LocalId || !_players.TryGetValue(id, out var player) || !player) continue;
+                _players[player.OwnerId] = player;
+            }
+        }
+    }
 
-                Vector3 point = camera.WorldToScreenPoint(player.transform.position + Vector3.up * 2.5f);
-                if (point.z <= 0f) continue;
+    internal void Draw()
+    {
+        if (!VoiceApi.Active || Event.current.type != EventType.Repaint)
+        {
+            return;
+        }
 
-                float size = Mathf.Clamp(45f / MathF.Sqrt(point.z), 18f, 36f);
-                GUI.DrawTexture(new Rect(point.x - size / 2f, Screen.height - point.y - size, size, size), VoiceIcons.Speaker);
+        Camera camera = Camera.main;
+        if (!camera)
+        {
+            return;
+        }
+
+        Color previous = GUI.color;
+        GUI.color = new Color(0.35f, 1f, 0.55f);
+
+        foreach (int id in VoiceApi.Speaking.Keys)
+        {
+            if (id == VoiceApi.LocalId || !_players.TryGetValue(id, out var player) || !player)
+            {
+                continue;
             }
 
-            GUI.color = previous;
+            Vector3 point = camera.WorldToScreenPoint(player.transform.position + Vector3.up * 2.5f);
+            if (point.z <= 0f)
+            {
+                continue;
+            }
+
+            float size = Mathf.Clamp(45f / MathF.Sqrt(point.z), 18f, 36f);
+            GUI.DrawTexture(
+                new Rect(point.x - size / 2f, Screen.height - point.y - size, size, size),
+                VoiceIcons.Speaker);
         }
+
+        GUI.color = previous;
     }
 }

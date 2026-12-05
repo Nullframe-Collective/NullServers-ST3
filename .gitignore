@@ -8,3 +8,19 @@ tests/
 dist/
 docs/
 FRAMEWORKS.md
+
+# Agent instructions, prompts, and private working notes
+**/.codex*/
+**/.claude/
+**/.agents/
+**/.agent/
+**/.cursor/
+**/.windsurf/
+**/AGENTS.md
+**/CLAUDE.md
+**/GEMINI.md
+**/HANDOFF*
+**/handoff*
+**/*[Pp]rompt*
+**/.mcp.json
+**/copilot-instructions.md

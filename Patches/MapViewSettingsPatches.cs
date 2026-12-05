@@ -2,11 +2,10 @@ using HarmonyLib;
 using Il2Cpp;
 using NullServers.Server;
 
-namespace NullServers.Patches
+namespace NullServers.Patches;
+
+[HarmonyPatch(typeof(MapViewSettings), nameof(MapViewSettings.DCPMBILJFGL))]
+internal static class MapViewSettingsMapViewRestoredPatch
 {
-    [HarmonyPatch(typeof(MapViewSettings), nameof(MapViewSettings.GLDBOLLIPNA))]
-    internal static class MapViewSettingsMapViewRestoredPatch
-    {
-        public static void Postfix() => ServerControl.AfterMapViewRestored();
-    }
+    public static void Postfix() => ServerControl.AfterMapViewRestored();
 }

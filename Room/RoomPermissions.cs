@@ -1,43 +1,55 @@
-namespace NullServers.Room
+namespace NullServers.Room;
+
+internal sealed class RoomPermissions
 {
-    internal sealed class RoomPermissions
+    private readonly Dictionary<int, string> _accountsByClient = new();
+
+    public IEnumerable<int> Clients => _accountsByClient.Keys;
+
+    public bool Grant(int clientId, string account)
     {
-        private readonly Dictionary<int, string> _accountsByClient = new();
-
-        public IEnumerable<int> Clients => _accountsByClient.Keys;
-
-        public bool Grant(int clientId, string account)
+        if (clientId <= 0 || string.IsNullOrWhiteSpace(account))
         {
-            if (clientId <= 0 || string.IsNullOrWhiteSpace(account)) return false;
-
-            _accountsByClient[clientId] = account;
-
-            return true;
+            return false;
         }
 
-        public bool Allows(int clientId, string account)
-        {
-            if (account == null) return false;
-            if (!_accountsByClient.TryGetValue(clientId, out string grantedAccount)) return false;
+        _accountsByClient[clientId] = account;
 
-            return string.Equals(account, grantedAccount, StringComparison.Ordinal);
+        return true;
+    }
+
+    public bool Allows(int clientId, string account)
+    {
+        if (account == null)
+        {
+            return false;
         }
 
-        public bool Contains(string account)
+        if (!_accountsByClient.TryGetValue(clientId, out string grantedAccount))
         {
-            if (account == null) return false;
-
-            return _accountsByClient.ContainsValue(account);
+            return false;
         }
 
-        public void Revoke(int clientId)
+        return string.Equals(account, grantedAccount, StringComparison.Ordinal);
+    }
+
+    public bool Contains(string account)
+    {
+        if (account == null)
         {
-            _accountsByClient.Remove(clientId);
+            return false;
         }
 
-        public void Clear()
-        {
-            _accountsByClient.Clear();
-        }
+        return _accountsByClient.ContainsValue(account);
+    }
+
+    public void Revoke(int clientId)
+    {
+        _accountsByClient.Remove(clientId);
+    }
+
+    public void Clear()
+    {
+        _accountsByClient.Clear();
     }
 }

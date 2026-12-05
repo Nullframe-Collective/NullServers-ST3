@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net6.0</TargetFramework>
+		<Nullable>disable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<AssemblyName>NullUpdater</AssemblyName>
+		<RootNamespace>NullUpdater</RootNamespace>
+		<Version>1.0.0</Version>
+		<LangVersion>latest</LangVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Reference Include="$(GamePath)\MelonLoader\net6\MelonLoader.dll" Private="false" />
+		<Compile Include="$(NullRelayPath)\Shared\Protocol.cs" LinkBase="Shared" />
+		<Compile Include="$(NullRelayPath)\Shared\LobbyQuery.cs" LinkBase="Shared" />
+		<Compile Include="$(NullRelayPath)\Shared\UpdateQuery.cs" LinkBase="Shared" />
+		<Compile Include="$(NullRelayPath)\Shared\PlayerAuthentication.cs" LinkBase="Shared" />
+		<Compile Include="$(NullRelayPath)\Client\RelayTrust.cs" LinkBase="Shared" />
+	</ItemGroup>
+</Project>
