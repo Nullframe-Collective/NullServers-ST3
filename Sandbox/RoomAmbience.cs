@@ -5,6 +5,7 @@ using Il2CppInterop.Runtime;
 using NullServers.Additional;
 using NullServers.Customization;
 using NullServers.Network;
+using NullServers.Game;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -684,6 +685,7 @@ internal sealed class RoomAmbience
         source.rolloffMode = AudioRolloffMode.Linear;
         source.minDistance = 1.5f;
         source.priority = 96;
+        AudioRouting.Effects(source);
         value = new Remote { Root = root, Player = player, Steps = source };
         _remote[id] = value;
         return value;

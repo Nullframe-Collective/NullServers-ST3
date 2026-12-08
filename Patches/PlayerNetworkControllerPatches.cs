@@ -21,6 +21,9 @@ internal static class PlayerNetworkControllerUpdatePatch
     public static bool Prefix(PlayerNetworkController __instance) => PlayerInitialization.BeforeUpdate(__instance);
 
     public static void Postfix(PlayerNetworkController __instance) => SandboxWorld.AfterFrozenPlayerUpdate(__instance);
+
+    public static Exception Finalizer(PlayerNetworkController __instance, Exception __exception) =>
+        PlayerUpdateGuard.Handle(__instance, __exception);
 }
 
 [HarmonyPatch(typeof(PlayerNetworkController), nameof(PlayerNetworkController.BHOBIACCHED))]

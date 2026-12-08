@@ -5,6 +5,7 @@ using MelonLoader;
 using MelonLoader.Utils;
 using NullServers.Additional;
 using NullServers.Content;
+using NullServers.Game;
 using NullServers.Network;
 using UnityEngine;
 
@@ -529,6 +530,7 @@ internal sealed class RoomMusic
             Publish();
         }
 
+        AudioRouting.Music(_source);
         _source.volume = State.Volume * ListeningVolume;
         _source.loop = State.Loop;
         double expected = State.At(Clock);

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using NullServers.Game;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -45,6 +46,8 @@ internal static unsafe class ToolSounds
             _source.spatialBlend = 0f;
             _source.volume = 0.22f;
         }
+
+        AudioRouting.Effects(_source);
 
         int kind = tool switch
         {
